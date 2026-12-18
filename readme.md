@@ -18,6 +18,8 @@ Convert [Bathymetry Shapefiles from OpenDEM](https://www.opendem.info/download_b
 
 `sh run.sh`
 
+It writes `bathymetry-vector.versatiles`. To publish it as the dataset `bathymetry-vector` on [download.versatiles.org](https://download.versatiles.org/), put it on the Storage Box as `download/bathymetry-vector/bathymetry-vector.versatiles`, as described in "Publishing a new release" in the [download.versatiles.org runbook](https://github.com/versatiles-org/download.versatiles.org/blob/main/docs/runbook.md#publishing-a-new-release).
+
 ## Requirementrs
 
 * `curl`
@@ -35,9 +37,9 @@ Example:
 
 ``` js
 {
-	"id": "bathymetry-gebco-opendem",
+	"id": "bathymetry-vector",
 	"type": "fill",
-	"source": "bathymetry-gebco-opendem",
+	"source": "bathymetry-vector",
 	"source-layer": "bathymetry",
 	"layout": {
 		"visibility": "visible"

@@ -122,10 +122,10 @@ EOF
 
 fi;
 
-if [ ! -f "./bathymetry-gebco-opendem.versatiles" ]; then
+if [ ! -f "./bathymetry-vector.versatiles" ]; then
 	echo "Creating Versatiles Container";
 	# versatiles convert -c brotli -f "bathymetry.mbtiles" "bathymetry.versatiles"
-	versatiles convert "./tmp/bathymetry.mbtiles" "./bathymetry-gebco-opendem.versatiles"
+	versatiles convert "./tmp/bathymetry.mbtiles" "./bathymetry-vector.versatiles"
 fi;
 
 # echo "Cleaning Up";
