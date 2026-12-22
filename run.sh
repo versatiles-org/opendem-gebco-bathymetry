@@ -3,9 +3,18 @@
 # stop at the first error
 set -e;
 
+# all paths are relative to the folder of this script
+cd "$(dirname "$0")";
+
 if [ ! -x "$(command -v curl)" ]; then
 	echo "Please install curl:";
 	echo "	brew install curl";
+	exit 1;
+fi;
+
+if [ ! -x "$(command -v unzip)" ]; then
+	echo "Please install unzip:";
+	echo "	brew install unzip";
 	exit 1;
 fi;
 
@@ -38,15 +47,15 @@ fi;
 if [ ! -x "$(command -v bun)" ]; then
 	if [ ! -x "$(command -v node)" ]; then
 		echo "Please install nodejs or bun:";
-		echo "	brew install brew install node@20";
+		echo "	brew install node@20";
 		echo "or";
 		echo "	brew install oven-sh/bun/bun";
 		exit 1;
 	else
-		JSRUNTME="node";
+		JSRUNTIME="node";
 	fi;
 else
-	JSRUNTME="bun";
+	JSRUNTIME="bun";
 fi;
 
 
@@ -79,14 +88,14 @@ fi;
 # so we write to a shapefile instead
 if [ ! -f "./tmp/bathymetry-low.geojson" ]; then
 	echo "Creating reduced version for low zoom";
-	"$JSRUNTME" `which mapshaper` "./tmp/bathymetry.geojson" -verbose -each 'mindepth = mindepth > 0 ? 1 : mindepth > -100 ? 0 : mindepth > -500 ? -100 : mindepth > -1000 ? -500 : mindepth > -2000 ? -1000 : mindepth > -4000 ? -2000 : mindepth > -6000 ? -4000 : mindepth > -8000 ? -6000 : -8000' -dissolve 'fields=mindepth' -simplify 30% -o 'format=shapefile' 'tmp/bathymetry-low.shp';
+	"$JSRUNTIME" `which mapshaper` "./tmp/bathymetry.geojson" -verbose -each 'mindepth = mindepth > 0 ? 1 : mindepth > -100 ? 0 : mindepth > -500 ? -100 : mindepth > -1000 ? -500 : mindepth > -2000 ? -1000 : mindepth > -4000 ? -2000 : mindepth > -6000 ? -4000 : mindepth > -8000 ? -6000 : -8000' -dissolve 'fields=mindepth' -simplify 30% -o 'format=shapefile' 'tmp/bathymetry-low.shp';
 	rm -f "./tmp/bathymetry-low.partial.geojson";
 	ogr2ogr -f GeoJSON "./tmp/bathymetry-low.partial.geojson" "./tmp/bathymetry-low.shp";
 	mv "./tmp/bathymetry-low.partial.geojson" "./tmp/bathymetry-low.geojson";
 fi;
 if [ ! -f "./tmp/bathymetry-medium.geojson" ]; then
 	echo "Creating reduced version for medium zoom";
-	"$JSRUNTME" `which mapshaper` "./tmp/bathymetry.geojson" -verbose -each 'mindepth = mindepth > 0 ? 1 : mindepth > -50 ? 0 : mindepth > -100 ? -50 : mindepth > -200 ? -100 : mindepth > -500 ? -200 : mindepth > -1000 ? -500 : mindepth > -1500 ? -1000 : mindepth > -2000 ? -1500 : mindepth > -3000 ? -2000 : mindepth > -4000 ? -3000 : mindepth > -5000 ? -4000 : mindepth > -6000 ? -5000 : mindepth > -7000 ? -6000 : mindepth > -8000 ? -7000 : mindepth > -9000 ? -8000 : -9000' -dissolve 'fields=mindepth' -simplify 30% -o 'format=shapefile' 'tmp/bathymetry-medium.shp';
+	"$JSRUNTIME" `which mapshaper` "./tmp/bathymetry.geojson" -verbose -each 'mindepth = mindepth > 0 ? 1 : mindepth > -50 ? 0 : mindepth > -100 ? -50 : mindepth > -200 ? -100 : mindepth > -500 ? -200 : mindepth > -1000 ? -500 : mindepth > -1500 ? -1000 : mindepth > -2000 ? -1500 : mindepth > -3000 ? -2000 : mindepth > -4000 ? -3000 : mindepth > -5000 ? -4000 : mindepth > -6000 ? -5000 : mindepth > -7000 ? -6000 : mindepth > -8000 ? -7000 : mindepth > -9000 ? -8000 : -9000' -dissolve 'fields=mindepth' -simplify 30% -o 'format=shapefile' 'tmp/bathymetry-medium.shp';
 	rm -f "./tmp/bathymetry-medium.partial.geojson";
 	ogr2ogr -f GeoJSON "./tmp/bathymetry-medium.partial.geojson" "./tmp/bathymetry-medium.shp";
 	mv "./tmp/bathymetry-medium.partial.geojson" "./tmp/bathymetry-medium.geojson";
