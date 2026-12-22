@@ -1,9 +1,14 @@
-# Joins the three zoom ranges built by run.sh and sets the metadata.
+# Joins the zoom levels built by run.sh and sets the metadata.
 # Although the GEBCO dataset is in the public domain, OpenDEM likes to get attribution.
 from_stacked [
-	from_container filename="tmp/bathymetry-low.mbtiles",
-	from_container filename="tmp/bathymetry-medium.mbtiles",
-	from_container filename="tmp/bathymetry-high.mbtiles"
+	from_container filename="tmp/z0.mbtiles",
+	from_container filename="tmp/z1.mbtiles",
+	from_container filename="tmp/z2.mbtiles",
+	from_container filename="tmp/z3.mbtiles",
+	from_container filename="tmp/z4.mbtiles",
+	from_container filename="tmp/z5.mbtiles",
+	from_container filename="tmp/z6-9.mbtiles",
+	from_container filename="tmp/z10.mbtiles"
 ]
 | meta_update
 	name="OpenDEM GEBCO Bathymetry"

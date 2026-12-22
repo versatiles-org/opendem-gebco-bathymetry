@@ -73,47 +73,40 @@ if [ ! -f "./tmp/gebco_2021_polys.zip" ]; then
 	mv "./tmp/gebco_2021_polys.partial.zip" "./tmp/gebco_2021_polys.zip";
 fi;
 
-if [ ! -f "./tmp/bathymetry.geojson" ]; then
+if [ ! -f "./tmp/gebco_2021_polys.done" ]; then
 	echo "Extracting";
 	unzip -o -d "./tmp/" "./tmp/gebco_2021_polys.zip";
-
-	echo "Converting Shapefile to GeoJSON";
-	rm -f "./tmp/bathymetry.partial.geojson";
-	ogr2ogr -f GeoJSON -sql "SELECT CAST(amax AS INTEGER) as mindepth FROM gebco_2021_polys WHERE amax < 0" "./tmp/bathymetry.partial.geojson" "./tmp/gebco_2021_polys.shp";
-	mv "./tmp/bathymetry.partial.geojson" "./tmp/bathymetry.geojson";
+	touch "./tmp/gebco_2021_polys.done";
 fi;
 
-# mapshaper struggles to JSON.stringify() the data to produce GeoJSON
-# because node tries to write the string to the heap and runs out of memory
-# so we write to a shapefile instead
-if [ ! -f "./tmp/bathymetry-low.geojson" ]; then
-	echo "Creating reduced version for low zoom";
-	"$JSRUNTIME" `which mapshaper` "./tmp/bathymetry.geojson" -verbose -each 'mindepth = mindepth > 0 ? 1 : mindepth > -100 ? 0 : mindepth > -500 ? -100 : mindepth > -1000 ? -500 : mindepth > -2000 ? -1000 : mindepth > -4000 ? -2000 : mindepth > -6000 ? -4000 : mindepth > -8000 ? -6000 : -8000' -dissolve 'fields=mindepth' -simplify 30% -o 'format=shapefile' 'tmp/bathymetry-low.shp';
-	rm -f "./tmp/bathymetry-low.partial.geojson";
-	ogr2ogr -f GeoJSON "./tmp/bathymetry-low.partial.geojson" "./tmp/bathymetry-low.shp";
-	mv "./tmp/bathymetry-low.partial.geojson" "./tmp/bathymetry-low.geojson";
-fi;
-if [ ! -f "./tmp/bathymetry-medium.geojson" ]; then
-	echo "Creating reduced version for medium zoom";
-	"$JSRUNTIME" `which mapshaper` "./tmp/bathymetry.geojson" -verbose -each 'mindepth = mindepth > 0 ? 1 : mindepth > -50 ? 0 : mindepth > -100 ? -50 : mindepth > -200 ? -100 : mindepth > -500 ? -200 : mindepth > -1000 ? -500 : mindepth > -1500 ? -1000 : mindepth > -2000 ? -1500 : mindepth > -3000 ? -2000 : mindepth > -4000 ? -3000 : mindepth > -5000 ? -4000 : mindepth > -6000 ? -5000 : mindepth > -7000 ? -6000 : mindepth > -8000 ? -7000 : mindepth > -9000 ? -8000 : -9000' -dissolve 'fields=mindepth' -simplify 30% -o 'format=shapefile' 'tmp/bathymetry-medium.shp';
-	rm -f "./tmp/bathymetry-medium.partial.geojson";
-	ogr2ogr -f GeoJSON "./tmp/bathymetry-medium.partial.geojson" "./tmp/bathymetry-medium.shp";
-	mv "./tmp/bathymetry-medium.partial.geojson" "./tmp/bathymetry-medium.geojson";
+# min_depth is the shallow edge of a depth range, in metres below sea level.
+# All zoom levels use the same ranges, so that the colour of a place doesn't change when zooming.
+# Each zoom level from 0 to 5 is simplified to a bit less than half a pixel (1 km at zoom 5).
+# mapshaper runs out of memory when it writes GeoJSON of this size, so it writes shapefiles.
+if [ ! -f "./tmp/polygons.done" ]; then
+	echo "Merging and simplifying polygons";
+	"$JSRUNTIME" "$(command -v mapshaper)" "./tmp/gebco_2021_polys.shp" -verbose \
+		-each 'min_depth = [9000, 8000, 7000, 6000, 5000, 4000, 3000, 2000, 1500, 1000, 500, 200, 100, 50, 25].find(v => -amax >= v)' \
+		-dissolve min_depth -o format=shapefile "./tmp/z10.shp" \
+		-simplify 30% -o format=shapefile "./tmp/z6-9.shp" \
+		-simplify interval=1000 -o format=shapefile "./tmp/z5.shp" \
+		-simplify interval=2000 -o format=shapefile "./tmp/z4.shp" \
+		-simplify interval=4000 -o format=shapefile "./tmp/z3.shp" \
+		-simplify interval=8000 -o format=shapefile "./tmp/z2.shp" \
+		-simplify interval=16000 -o format=shapefile "./tmp/z1.shp" \
+		-simplify interval=32000 -o format=shapefile "./tmp/z0.shp";
+	touch "./tmp/polygons.done";
 fi;
 
 echo "Generating Vector Tiles";
-if [ ! -f "./tmp/bathymetry-low.mbtiles" ]; then
-	tippecanoe --force -Z 0 -z 5 -l "bathymetry" -M 100000 --include mindepth -o "./tmp/bathymetry-low.partial.mbtiles" "./tmp/bathymetry-low.geojson";
-	mv "./tmp/bathymetry-low.partial.mbtiles" "./tmp/bathymetry-low.mbtiles";
-fi;
-if [ ! -f "./tmp/bathymetry-medium.mbtiles" ]; then
-	tippecanoe --force -Z 6 -z 9 -l "bathymetry" -M 100000 --include mindepth -o "./tmp/bathymetry-medium.partial.mbtiles" "./tmp/bathymetry-medium.geojson";
-	mv "./tmp/bathymetry-medium.partial.mbtiles" "./tmp/bathymetry-medium.mbtiles";
-fi;
-if [ ! -f "./tmp/bathymetry-high.mbtiles" ]; then
-	tippecanoe --force -Z 10 -z 10 -l "bathymetry" -M 100000 --include mindepth -o "./tmp/bathymetry-high.partial.mbtiles" "./tmp/bathymetry.geojson";
-	mv "./tmp/bathymetry-high.partial.mbtiles" "./tmp/bathymetry-high.mbtiles";
-fi;
+for ZOOM in 0 1 2 3 4 5 6-9 10; do
+	if [ ! -f "./tmp/z$ZOOM.mbtiles" ]; then
+		rm -f "./tmp/z$ZOOM.geojson";
+		ogr2ogr -f GeoJSON "./tmp/z$ZOOM.geojson" "./tmp/z$ZOOM.shp";
+		tippecanoe --force -Z "${ZOOM%-*}" -z "${ZOOM#*-}" -l "bathymetry" -M 100000 --include min_depth -o "./tmp/z$ZOOM.partial.mbtiles" "./tmp/z$ZOOM.geojson";
+		mv "./tmp/z$ZOOM.partial.mbtiles" "./tmp/z$ZOOM.mbtiles";
+	fi;
+done;
 
 if [ ! -f "./bathymetry-vector.versatiles" ]; then
 	echo "Creating Versatiles Container";

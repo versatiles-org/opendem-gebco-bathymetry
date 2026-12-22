@@ -8,11 +8,11 @@ Convert [Bathymetry Shapefiles from OpenDEM](https://www.opendem.info/download_b
 
 ## Depths
 
-| Zoom | Depths |
-| ---- | ------ |
-| 0-5  | 100, 500, 1000, 2000, 4000, 6000, 8000
-| 6-9  | 50, 100, 200, 500, 1000, 1500, 2000, 3000, 4000, 5000, 6000, 7000, 8000, 9000
-| 10   | 25, 50, 100, 200, 250, 500, 750, 1000, 1250, 1500, 1750, 2000, 2500, 3000, 3500, 4000, 4500, 5000, 5500, 6000, 6500, 7000, 7500, 8000, 8500, 9000, 9500
+The layer `bathymetry` contains one polygon class per depth range. The attribute `min_depth` is the shallow edge of the range in metres below sea level, as a positive number. The deep edge is the next value in the list:
+
+25, 50, 100, 200, 500, 1000, 1500, 2000, 3000, 4000, 5000, 6000, 7000, 8000, 9000
+
+For example, `min_depth: 3000` covers depths from 3000 to 4000 m. All zoom levels use the same ranges, so the colour of a place doesn't change when zooming. The source data has no polygons for depths of less than 25 m.
 
 ## Run
 
@@ -46,35 +46,23 @@ Example:
 	"paint": {
 		"fill-opacity": 1,
 		"fill-antialias": false,
-		"fill-color": ["case",
-			["==", ["get", "mindepth"], -25], "#0084bd",
-			["==", ["get", "mindepth"], -50], "#0181ba",
-			["==", ["get", "mindepth"], -100], "#017fb6",
-			["==", ["get", "mindepth"], -200], "#027cb3",
-			["==", ["get", "mindepth"], -250], "#0279af",
-			["==", ["get", "mindepth"], -500], "#0276ac",
-			["==", ["get", "mindepth"], -750], "#0374a8",
-			["==", ["get", "mindepth"], -1000], "#0371a5",
-			["==", ["get", "mindepth"], -1250], "#036ea1",
-			["==", ["get", "mindepth"], -1500], "#036c9e",
-			["==", ["get", "mindepth"], -1750], "#03699b",
-			["==", ["get", "mindepth"], -2000], "#036797",
-			["==", ["get", "mindepth"], -2500], "#036494",
-			["==", ["get", "mindepth"], -3000], "#036191",
-			["==", ["get", "mindepth"], -3500], "#035f8d",
-			["==", ["get", "mindepth"], -4000], "#035c8a",
-			["==", ["get", "mindepth"], -4500], "#035a87",
-			["==", ["get", "mindepth"], -5000], "#025783",
-			["==", ["get", "mindepth"], -5500], "#025580",
-			["==", ["get", "mindepth"], -6000], "#02527d",
-			["==", ["get", "mindepth"], -6500], "#025079",
-			["==", ["get", "mindepth"], -7000], "#014d76",
-			["==", ["get", "mindepth"], -7500], "#014b73",
-			["==", ["get", "mindepth"], -8000], "#014870",
-			["==", ["get", "mindepth"], -8500], "#01466c",
-			["==", ["get", "mindepth"], -9000], "#004369",
-			["==", ["get", "mindepth"], -9500], "#004166",
-			"#0097d6"
+		"fill-color": ["step", ["get", "min_depth"],
+			"#0097d6",
+			25, "#0084bd",
+			50, "#0181ba",
+			100, "#017fb6",
+			200, "#027cb3",
+			500, "#0276ac",
+			1000, "#0371a5",
+			1500, "#036c9e",
+			2000, "#036797",
+			3000, "#036191",
+			4000, "#035c8a",
+			5000, "#025783",
+			6000, "#02527d",
+			7000, "#014d76",
+			8000, "#014870",
+			9000, "#004369"
 		]
 	}
 }
