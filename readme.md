@@ -27,8 +27,6 @@ It writes `bathymetry-vector.versatiles`. To publish it as the dataset `bathymet
 * `node` or `bun`
 * `tippecanoe`
 * `mapshaper`
-* `sqlite3`
-* `jq`
 * `versatiles`
 
 ## Style application

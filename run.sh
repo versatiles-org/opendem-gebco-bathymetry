@@ -12,12 +12,6 @@ if [ ! -x "$(command -v ogr2ogr)" ]; then
 	exit 1;
 fi;
 
-if [ ! -x "$(command -v tile-join)" ]; then
-	echo "Please install tile-join:";
-	echo "	brew install tippecanoe";
-	exit 1;
-fi;
-
 if [ ! -x "$(command -v mapshaper)" ]; then
 	echo "Please install mapshaper:";
 	echo "	npm install -g mapshaper";
@@ -27,18 +21,6 @@ fi;
 if [ ! -x "$(command -v tippecanoe)" ]; then
 	echo "Please install tippecanoe:";
 	echo "	brew install tippecanoe";
-	exit 1;
-fi;
-
-if [ ! -x "$(command -v sqlite3)" ]; then
-	echo "Please install sqlite3:";
-	echo "	brew install sqlite3";
-	exit 1;
-fi;
-
-if [ ! -x "$(command -v jq)" ]; then
-	echo "Please install jq:";
-	echo "	brew install jq";
 	exit 1;
 fi;
 
@@ -104,28 +86,9 @@ if [ ! -f "./tmp/bathymetry-low.mbtiles" ]; then tippecanoe -Z 0 -z 5 -l "bathym
 if [ ! -f "./tmp/bathymetry-medium.mbtiles" ]; then tippecanoe -Z 6 -z 9 -l "bathymetry" -M 100000 --include mindepth -o "./tmp/bathymetry-medium.mbtiles" "./tmp/bathymetry-medium.geojson"; fi;
 if [ ! -f "./tmp/bathymetry-high.mbtiles" ]; then tippecanoe -Z 10 -z 10 -l "bathymetry" -M 100000 --include mindepth -o "./tmp/bathymetry-high.mbtiles" "./tmp/bathymetry.geojson"; fi;
 
-if [ ! -f "./tmp/bathymetry.mbtiles" ]; then
-	echo "Joining Vector Layers";
-	tile-join -o "./tmp/bathymetry.mbtiles" "./tmp/bathymetry-low.mbtiles" "./tmp/bathymetry-medium.mbtiles" "./tmp/bathymetry-high.mbtiles";
-
-	echo "Add attribution to MBTiles Container";
-	# although the gebco dataset is in the public domain, OpenDEM likes to get attribution
-
-	TILEJSON=$(sqlite3 "./tmp/bathymetry-high.mbtiles" "SELECT value FROM metadata WHERE name = 'json';" | jq -c '.vector_layers[0] |= . + { "attribution": "Derived product from the <a href=\"https://www.gebco.net/data_and_products/historical_data_sets/#gebco_2021\">GEBCO 2021 Grid</a>, made with <a href=\"https://www.naturalearthdata.com/\">NaturalEarth</a> by <a href=\"https://opendem.info\">OpenDEM</a>", "name": "OpenDEM GEBCO Bathymetry", "description": "Bathymetry depth vector layers, created by OpenDEM <https://opendem.info/> using Data from GEBCO 2021 Grid <https://www.gebco.net/data_and_products/gridded_bathymetry_data/> and Natural Earth <https://www.naturalearthdata.com/>" }');
-
-	sqlite3 "./tmp/bathymetry.mbtiles" <<EOF
-INSERT OR REPLACE INTO metadata (name, value) VALUES ('attribution', 'Derived product from the <a href="https://www.gebco.net/data_and_products/historical_data_sets/#gebco_2021">GEBCO 2021 Grid</a>, made with <a href="https://www.naturalearthdata.com/">NaturalEarth</a> by <a href="https://opendem.info">OpenDEM</a>');
-INSERT OR REPLACE INTO metadata (name, value) VALUES ('name', 'OpenDEM GEBCO Bathymetry');
-INSERT OR REPLACE INTO metadata (name, value) VALUES ('description', 'Bathymetry depth vector layers, created by OpenDEM <https://opendem.info/> using Data from GEBCO 2021 Grid <https://www.gebco.net/data_and_products/gridded_bathymetry_data/> and Natural Earth <https://www.naturalearthdata.com/>');
-UPDATE metadata SET value = '$TILEJSON' WHERE name = 'json';
-EOF
-
-fi;
-
 if [ ! -f "./bathymetry-vector.versatiles" ]; then
 	echo "Creating Versatiles Container";
-	# versatiles convert -c brotli -f "bathymetry.mbtiles" "bathymetry.versatiles"
-	versatiles convert "./tmp/bathymetry.mbtiles" "./bathymetry-vector.versatiles"
+	versatiles convert "./bathymetry.vpl" "./bathymetry-vector.versatiles"
 fi;
 
 # echo "Cleaning Up";
