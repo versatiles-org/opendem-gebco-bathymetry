@@ -1,6 +1,6 @@
 # Joins the zoom levels built by run.sh and sets the metadata.
 # Clients recognise the tileset by its schema: https://docs.versatiles.org/compendium/specification_feature_tilesets
-# Although the GEBCO dataset is in the public domain, OpenDEM likes to get attribution.
+# GEBCO, Natural Earth and OpenDEM (which asks for attribution) are credited on the linked sources page.
 from_stacked [
 	from_container filename="tmp/z0.mbtiles",
 	from_container filename="tmp/z1.mbtiles",
@@ -15,4 +15,4 @@ from_stacked [
 	schema="versatiles/bathymetry@1.0"
 	name="OpenDEM GEBCO Bathymetry"
 	description="Bathymetry depth vector layers, created by OpenDEM <https://opendem.info/> using Data from GEBCO 2021 Grid <https://www.gebco.net/data_and_products/gridded_bathymetry_data/> and Natural Earth <https://www.naturalearthdata.com/>"
-	attribution="Derived product from the <a href=\"https://www.gebco.net/data_and_products/historical_data_sets/#gebco_2021\">GEBCO 2021 Grid</a>, made with <a href=\"https://www.naturalearthdata.com/\">NaturalEarth</a> by <a href=\"https://opendem.info\">OpenDEM</a>"
+	attribution="<a href=\"https://versatiles.org/sources/\">VersaTiles sources</a>"
